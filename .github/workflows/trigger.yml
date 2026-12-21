@@ -1,0 +1,25 @@
+# Lives in the PUBLIC outcome repo. When the pledge owner opens an issue here,
+# start a custodian run at once, so a new pledge binds in minutes rather than
+# waiting for the 2-hourly schedule. Nothing from the issue is executed or
+# interpolated into commands; only the author's login is compared.
+name: trigger
+on:
+  issues:
+    types: [opened]
+permissions:
+  issues: write
+jobs:
+  trigger:
+    if: github.event.issue.user.login == 'StaceyShackleton-NZ'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start a custodian run
+        env:
+          GH_TOKEN: ${{ secrets.CUSTODIAN_PAT }}
+        run: gh workflow run custodian.yml --repo 'staceyshackleton-a/pledge-custodian' --ref main
+      - name: Close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY" --reason completed
